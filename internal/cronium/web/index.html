@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cronium</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">Cronium<span></span></div>
+    <nav class="nav nav-primary">
+      <a class="nav-item active" href="#overview" data-view="overview">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
+        Overview
+      </a>
+      <a class="nav-item" href="#schedules" data-view="schedules">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path></svg>
+        Schedules
+      </a>
+      <a class="nav-item" href="#runs" data-view="runs">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+        Runs
+      </a>
+    </nav>
+    <nav class="nav nav-section nav-footer">
+      <button id="sidebar-new-schedule-button" class="nav-item nav-button" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path><path d="M12 14v4"></path><path d="M10 16h4"></path></svg>
+        New Schedule
+      </button>
+    </nav>
+  </aside>
+
+  <main class="shell">
+    <header class="topbar">
+      <button id="refresh-button" class="filter-button">Refresh <span>↻</span></button>
+      <div class="search-wrap">
+        <input id="search-input" type="search" placeholder="Search schedules...">
+        <span>⌄</span>
+      </div>
+      <select id="namespace-filter" title="Namespace">
+        <option value="">All namespaces</option>
+      </select>
+    </header>
+
+    <section id="overview" class="page-view overview-view active">
+      <div class="page-title">
+        <div>
+          <h1>Overview</h1>
+          <p>System-wide schedule health and callback activity.</p>
+        </div>
+        <button id="new-schedule-button" class="primary-button" type="button">New Schedule</button>
+      </div>
+
+      <section class="metric-strip">
+        <article class="metric-cell">
+          <span>System Status</span>
+          <strong id="stat-status" class="healthy-pill">Idle</strong>
+          <small id="stat-status-note">No active schedules</small>
+        </article>
+        <article class="metric-cell">
+          <span>Success Rate</span>
+          <strong id="stat-success">-</strong>
+          <small>All recent runs</small>
+        </article>
+        <article class="metric-cell">
+          <span>Pending Runs</span>
+          <strong id="stat-performance">0</strong>
+          <small>Waiting or retrying</small>
+        </article>
+        <article class="metric-cell">
+          <span>Executions</span>
+          <strong id="stat-executions">0</strong>
+          <small>Today</small>
+        </article>
+        <article class="metric-cell">
+          <span>Failures</span>
+          <strong id="stat-alerts">None</strong>
+          <small>Today</small>
+        </article>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="panel-toolbar">
+          <select id="chart-mode">
+            <option value="total">Dispatch Activity</option>
+            <option value="dispatched">Successful Runs</option>
+            <option value="failed">Failed Runs</option>
+          </select>
+          <span>Across all schedules · Last 14 days</span>
+        </div>
+        <canvas id="runs-chart" height="276"></canvas>
+        <div class="legend">
+          <button class="legend-item total active" type="button" data-chart-mode="total">Total</button>
+          <button class="legend-item success" type="button" data-chart-mode="dispatched">Success</button>
+          <button class="legend-item failed" type="button" data-chart-mode="failed">Failed</button>
+        </div>
+      </section>
+
+      <section class="panel events-panel" id="events">
+        <div class="panel-toolbar">
+          <select id="event-mode">
+            <option value="total">Daily Runs</option>
+            <option value="dispatched">Successful Runs</option>
+            <option value="failed">Failed Runs</option>
+          </select>
+          <span>Across all schedules · Last 14 days</span>
+        </div>
+        <p id="event-summary" class="event-summary">No runs recorded in the last 14 days.</p>
+        <div id="event-bars" class="event-bars"></div>
+      </section>
+    </section>
+
+    <section id="schedule-detail" class="page-view monitor-layout">
+      <div class="monitor-main">
+        <div class="schedule-breadcrumb">
+          <a href="#schedules">Schedules</a>
+          <span>/</span>
+          <span>Schedule details</span>
+        </div>
+        <div class="monitor-title">
+          <div>
+            <h1 id="selected-title">Schedule details</h1>
+            <p id="title-subtitle">Select a schedule from the schedules page.</p>
+          </div>
+          <div class="action-group">
+            <button id="trigger-button" type="button" disabled>Run Now</button>
+            <button id="edit-schedule-button" type="button" disabled>Edit</button>
+            <button id="delete-schedule-button" class="danger-action" type="button" disabled>Delete</button>
+            <button id="toggle-button" type="button" disabled>Pause</button>
+          </div>
+        </div>
+
+        <section class="panel detail-runs-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Recent Runs</h2>
+              <p>Activity for this schedule only</p>
+            </div>
+            <a class="text-link" href="#runs">View all runs</a>
+          </div>
+          <div id="detail-run-list" class="run-list"></div>
+        </section>
+      </div>
+
+      <aside class="monitor-details">
+        <section class="details-card">
+          <h2>Schedule Details</h2>
+          <div class="detail-grid first">
+            <div>
+              <span>Type</span>
+              <strong class="type-value"><span class="schedule-mark" aria-hidden="true"></span> Schedule</strong>
+            </div>
+            <div>
+              <span>Key</span>
+              <strong id="detail-key">-</strong>
+            </div>
+          </div>
+          <div class="detail-block">
+            <span>Schedule</span>
+            <p><b id="detail-type-badge">CRON</b> <strong id="detail-type">-</strong></p>
+            <small id="detail-run-note">No schedule selected</small>
+          </div>
+          <div class="detail-grid">
+            <div>
+              <span>Namespace</span>
+              <strong id="detail-namespace">-</strong>
+            </div>
+            <div>
+              <span>Server Timezone</span>
+              <strong id="detail-timezone">UTC</strong>
+            </div>
+          </div>
+          <div class="detail-block">
+            <span>Endpoint</span>
+            <p class="note-line" id="detail-callback">Callback endpoint will appear here.</p>
+          </div>
+          <div class="detail-block">
+            <span>Last Dispatch</span>
+            <p id="detail-status">None</p>
+          </div>
+          <div class="detail-block">
+            <span>Callback</span>
+            <div class="callback-card">
+              <span class="callback-mark" aria-hidden="true"></span>
+              <div>
+                <strong id="callback-method-label">HTTP Callback</strong>
+                <small id="callback-target-label">No endpoint configured</small>
+              </div>
+            </div>
+          </div>
+          <div class="detail-grid">
+            <div>
+              <span>Retry Policy</span>
+              <strong id="detail-retry">None</strong>
+            </div>
+            <div>
+              <span>Duplicate Guard</span>
+              <strong>Unique run key</strong>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </section>
+
+    <section id="schedules" class="page-view single-view">
+      <div class="page-title">
+        <div>
+          <h1>Schedules</h1>
+          <p>Manage schedule definitions and callback targets.</p>
+        </div>
+        <button id="page-new-schedule-button" class="primary-button" type="button">New Schedule</button>
+      </div>
+      <section class="panel schedule-panel">
+        <div class="panel-head">
+          <h2>Schedule Definitions</h2>
+          <p id="schedule-count">0 schedules</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Namespace</th>
+                <th>Schedule</th>
+                <th>Next Run</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="schedule-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="runs" class="page-view single-view">
+      <div class="page-title">
+        <div>
+          <h1>Runs</h1>
+          <p>Execution history created by scheduled and manual dispatches.</p>
+        </div>
+      </div>
+      <section class="panel runs-panel">
+        <div class="panel-head">
+          <h2>Run History</h2>
+          <p>Latest 50 runs</p>
+        </div>
+        <div id="run-list" class="run-list run-list-wide"></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="schedule-dialog">
+    <form id="schedule-form" method="dialog">
+      <div class="dialog-head">
+        <h2 id="schedule-dialog-title">New Schedule</h2>
+        <button type="button" id="close-dialog" class="icon-button" title="Close">×</button>
+      </div>
+      <label>Name<input name="name" required placeholder="Daily Lakehouse Sync"></label>
+      <label>Namespace<input name="namespace" value="default" required></label>
+      <label>External ID<input name="external_id" placeholder="webapp-job-123"></label>
+      <div class="form-grid">
+        <label>Type
+          <select name="type">
+            <option value="cron">Cron</option>
+            <option value="interval">Interval</option>
+            <option value="once">Once</option>
+          </select>
+        </label>
+        <label>Timezone<input name="timezone" value="UTC"></label>
+      </div>
+      <label data-schedule-field="cron">Cron Expression<input name="expression" value="*/5 * * * *"></label>
+      <label data-schedule-field="interval">Interval Seconds<input name="every_seconds" type="number" min="1" placeholder="60"></label>
+      <label data-schedule-field="once">Run At<input name="run_at" type="datetime-local"></label>
+      <label>Callback URL<input name="callback_url" required placeholder="http://localhost:8000/api/scheduler/callback"></label>
+      <label>Payload JSON<textarea name="payload" rows="5">{}</textarea></label>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-dialog" class="secondary-button">Cancel</button>
+        <button id="schedule-submit-button" type="submit" class="primary-button">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

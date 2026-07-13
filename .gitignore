@@ -1,0 +1,4 @@
+.env
+/cronium
+.DS_Store
+coverage.out

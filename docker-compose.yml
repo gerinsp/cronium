@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cronium
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: cronium
+    ports:
+      - "5432:5432"
+    volumes:
+      - cronium_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cronium -d cronium"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cronium:
+    build: .
+    restart: unless-stopped
+    environment:
+      CRONIUM_ENV: ${CRONIUM_ENV:-development}
+      CRONIUM_DATABASE_URL: ${CRONIUM_DATABASE_URL:-postgres://cronium@postgres:5432/cronium?sslmode=disable}
+      CRONIUM_ADDR: ${CRONIUM_ADDR:-:8090}
+      CRONIUM_API_KEY: ${CRONIUM_API_KEY:-}
+      CRONIUM_CALLBACK_SIGNING_SECRET: ${CRONIUM_CALLBACK_SIGNING_SECRET:-}
+      CRONIUM_DASHBOARD_USERNAME: ${CRONIUM_DASHBOARD_USERNAME:-}
+      CRONIUM_DASHBOARD_PASSWORD: ${CRONIUM_DASHBOARD_PASSWORD:-}
+      CRONIUM_ALLOWED_ORIGINS: ${CRONIUM_ALLOWED_ORIGINS:-}
+      CRONIUM_PUBLIC_API_BASE_URL: ${CRONIUM_PUBLIC_API_BASE_URL:-}
+      CRONIUM_DASHBOARD_ENABLED: ${CRONIUM_DASHBOARD_ENABLED:-true}
+      CRONIUM_CALLBACK_TIMEOUT: ${CRONIUM_CALLBACK_TIMEOUT:-20s}
+      CRONIUM_MAX_REQUEST_BODY_BYTES: ${CRONIUM_MAX_REQUEST_BODY_BYTES:-1048576}
+      CRONIUM_LOG_FORMAT: ${CRONIUM_LOG_FORMAT:-text}
+    ports:
+      - "${CRONIUM_PUBLIC_PORT:-8091}:8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8090/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  cronium_pgdata:
