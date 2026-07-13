@@ -30,8 +30,8 @@ Run the published image with PostgreSQL:
 docker network create cronium
 docker run -d --name cronium-postgres --network cronium \
   -e POSTGRES_USER=cronium \
-  -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_DB=cronium \
+  -e POSTGRES_HOST_AUTH_METHOD=trust \
   -v cronium_pgdata:/var/lib/postgresql/data \
   postgres:16-alpine
 
@@ -74,6 +74,10 @@ cp .env.example .env
 openssl rand -hex 32 # generate once for the API key and once for callback signing
 docker compose --env-file .env up --build -d
 ```
+
+Before starting production, fill every empty credential field in `.env` and
+set `CRONIUM_DATABASE_URL` to the TLS-enabled connection string supplied by
+your PostgreSQL provider. Never commit the populated `.env` file.
 
 Use a PostgreSQL connection with TLS in production. The application container
 runs as a non-root user, supports a read-only root filesystem, includes CA and

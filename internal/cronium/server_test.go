@@ -250,7 +250,7 @@ func TestDispatcherSignsCallback(t *testing.T) {
 		t.Fatalf("claim run: count %d, error %v", len(runs), err)
 	}
 
-	secret := strings.Repeat("a", 32)
+	secret := strings.Repeat("s", 32)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	dispatcher := NewDispatcherWithSigningSecret(callbackServer.Client(), store, logger, secret)
 	dispatcher.Dispatch(runs[0])

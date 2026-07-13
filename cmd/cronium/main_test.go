@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/gerinsp/cronium/internal/cronium"
@@ -9,8 +10,8 @@ import (
 func TestValidateProductionConfig(t *testing.T) {
 	valid := cronium.DefaultServerOptions()
 	valid.APIKey = strings.Repeat("a", 32)
-	valid.DashboardUsername = "operator"
-	valid.DashboardPassword = "example-" + "value-12345678"
+	valid.DashboardUsername = "test-user"
+	valid.DashboardPassword = strings.Repeat("p", 16)
 	valid.AllowedOrigins = []string{"https://app.example.com"}
 
 	signingSecret := strings.Repeat("s", 32)
