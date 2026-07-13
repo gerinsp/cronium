@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cronium-logo.png" alt="Cronium" width="310">
+  <img src="assets/cronium-logo.svg" alt="Cronium" width="310">
 </p>
 
 <p align="center">
