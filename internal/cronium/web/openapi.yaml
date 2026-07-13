@@ -1,0 +1,491 @@
+openapi: 3.0.3
+info:
+  title: Cronium API
+  version: 1.0.0
+  description: Schedule management and callback dispatch API.
+servers:
+  - url: /
+security:
+  - BearerAuth: []
+  - APIKeyAuth: []
+  - BasicAuth: []
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      security: []
+      responses:
+        "200":
+          description: Service process is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /ready:
+    get:
+      summary: Readiness check
+      security: []
+      responses:
+        "200":
+          description: Service and database are ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          $ref: "#/components/responses/Error"
+  /v1/overview:
+    get:
+      summary: Get dashboard overview
+      responses:
+        "200":
+          description: Aggregate scheduler state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Overview"
+        "401":
+          $ref: "#/components/responses/Error"
+  /v1/schedules:
+    get:
+      summary: List schedules
+      responses:
+        "200":
+          description: Schedule collection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [schedules]
+                properties:
+                  schedules:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Schedule"
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      summary: Create a schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "201":
+          description: Schedule created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "413":
+          $ref: "#/components/responses/Error"
+  /v1/schedules/{scheduleId}:
+    parameters:
+      - $ref: "#/components/parameters/ScheduleID"
+    get:
+      summary: Get a schedule
+      responses:
+        "200":
+          description: Schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      summary: Replace a schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "200":
+          description: Updated schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+    delete:
+      summary: Delete a schedule and its runs
+      responses:
+        "204":
+          description: Schedule deleted
+        "404":
+          $ref: "#/components/responses/Error"
+  /v1/schedules/{scheduleId}/pause:
+    parameters:
+      - $ref: "#/components/parameters/ScheduleID"
+    post:
+      summary: Pause a schedule
+      responses:
+        "200":
+          description: Paused schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Error"
+  /v1/schedules/{scheduleId}/resume:
+    parameters:
+      - $ref: "#/components/parameters/ScheduleID"
+    post:
+      summary: Resume a schedule
+      responses:
+        "200":
+          description: Resumed schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          $ref: "#/components/responses/Error"
+  /v1/schedules/{scheduleId}/trigger:
+    parameters:
+      - $ref: "#/components/parameters/ScheduleID"
+    post:
+      summary: Trigger a schedule manually
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scheduled_at:
+                  type: string
+                  format: date-time
+      responses:
+        "202":
+          description: Run accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "404":
+          $ref: "#/components/responses/Error"
+  /v1/schedules/{scheduleId}/runs:
+    parameters:
+      - $ref: "#/components/parameters/ScheduleID"
+      - $ref: "#/components/parameters/Limit"
+    get:
+      summary: List runs for a schedule
+      responses:
+        "200":
+          $ref: "#/components/responses/RunCollection"
+        "400":
+          $ref: "#/components/responses/Error"
+  /v1/runs:
+    get:
+      summary: List recent runs
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          $ref: "#/components/responses/RunCollection"
+        "400":
+          $ref: "#/components/responses/Error"
+  /v1/runs/{runId}:
+    parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get a run
+      responses:
+        "200":
+          description: Run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "404":
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+    APIKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BasicAuth:
+      type: http
+      scheme: basic
+  parameters:
+    ScheduleID:
+      name: scheduleId
+      in: path
+      required: true
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000
+        default: 100
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RunCollection:
+      description: Run collection
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [runs]
+            properties:
+              runs:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Run"
+  schemas:
+    Health:
+      type: object
+      required: [service, status]
+      properties:
+        service:
+          type: string
+          example: cronium
+        status:
+          type: string
+          example: ready
+    Error:
+      type: object
+      required: [detail, error]
+      properties:
+        detail:
+          type: string
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+    ScheduleInput:
+      type: object
+      required: [namespace, name, schedule, callback]
+      properties:
+        namespace:
+          type: string
+          example: data-platform
+        external_id:
+          type: string
+          example: webapp-job-123
+        name:
+          type: string
+          example: Daily Lakehouse Sync
+        enabled:
+          type: boolean
+          default: true
+        schedule:
+          $ref: "#/components/schemas/ScheduleSpec"
+        callback:
+          $ref: "#/components/schemas/Callback"
+        payload:
+          type: object
+          additionalProperties: true
+        retry:
+          $ref: "#/components/schemas/RetryPolicy"
+        metadata:
+          type: object
+          additionalProperties: true
+    Schedule:
+      allOf:
+        - $ref: "#/components/schemas/ScheduleInput"
+        - type: object
+          required: [id, created_at, updated_at]
+          properties:
+            id:
+              type: string
+            next_run_at:
+              type: string
+              format: date-time
+            last_run_at:
+              type: string
+              format: date-time
+            last_status:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            paused_at:
+              type: string
+              format: date-time
+    ScheduleSpec:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [cron, interval, once]
+        expression:
+          type: string
+          example: "0 2 * * *"
+        timezone:
+          type: string
+          default: UTC
+        every_seconds:
+          type: integer
+          minimum: 1
+        run_at:
+          type: string
+          format: date-time
+    Callback:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+        method:
+          type: string
+          enum: [POST, PUT, PATCH]
+          default: POST
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+    RetryPolicy:
+      type: object
+      properties:
+        max_attempts:
+          type: integer
+          minimum: 1
+          default: 3
+        backoff_seconds:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+    Run:
+      type: object
+      required: [id, schedule_id, status, scheduled_at, idempotency_key]
+      properties:
+        id:
+          type: string
+        schedule_id:
+          type: string
+        namespace:
+          type: string
+        external_id:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, dispatching, dispatched, failed]
+        attempt_count:
+          type: integer
+        max_attempts:
+          type: integer
+        next_attempt_at:
+          type: string
+          format: date-time
+        idempotency_key:
+          type: string
+        callback_status_code:
+          type: integer
+        error_message:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        dispatched_at:
+          type: string
+          format: date-time
+    RunsByDay:
+      type: object
+      required: [date, total, dispatched, failed]
+      properties:
+        date:
+          type: string
+          format: date
+        total:
+          type: integer
+        dispatched:
+          type: integer
+        failed:
+          type: integer
+    Overview:
+      type: object
+      required:
+        - total_schedules
+        - active_schedules
+        - dispatched_today
+        - failed_today
+        - pending_runs
+        - runs_by_day
+        - status_distribution
+      properties:
+        total_schedules:
+          type: integer
+        active_schedules:
+          type: integer
+        dispatched_today:
+          type: integer
+        failed_today:
+          type: integer
+        pending_runs:
+          type: integer
+        next_run_at:
+          type: string
+          format: date-time
+        recent_runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Run"
+        upcoming_schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/Schedule"
+        runs_by_day:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunsByDay"
+        status_distribution:
+          type: object
+          additionalProperties:
+            type: integer

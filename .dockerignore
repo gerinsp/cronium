@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+tmp
+*.log
+cronium
+assets
+*.md
+LICENSE
