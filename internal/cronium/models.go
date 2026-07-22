@@ -143,6 +143,9 @@ func NewSchedule(input ScheduleInput, now time.Time) (Schedule, error) {
 }
 
 func (s *Schedule) Apply(input ScheduleInput, now time.Time) error {
+	previousSchedule := s.Schedule
+	previousEnabled := s.Enabled
+	previousNextRunAt := s.NextRunAt
 	if input.Namespace != "" {
 		s.Namespace = cleanDefault(input.Namespace, "default")
 	}
@@ -164,7 +167,23 @@ func (s *Schedule) Apply(input ScheduleInput, now time.Time) error {
 	if err := s.NormalizeAndValidate(now); err != nil {
 		return fmt.Errorf("%w: %v", ErrInvalidInput, err)
 	}
+	if previousEnabled == s.Enabled && sameScheduleTiming(previousSchedule, s.Schedule) {
+		s.NextRunAt = previousNextRunAt
+	}
 	return nil
+}
+
+func sameScheduleTiming(left ScheduleSpec, right ScheduleSpec) bool {
+	if left.Type != right.Type ||
+		left.Expression != right.Expression ||
+		left.Timezone != right.Timezone ||
+		left.EverySeconds != right.EverySeconds {
+		return false
+	}
+	if left.RunAt == nil || right.RunAt == nil {
+		return left.RunAt == nil && right.RunAt == nil
+	}
+	return left.RunAt.Equal(*right.RunAt)
 }
 
 func (s *Schedule) NormalizeAndValidate(now time.Time) error {

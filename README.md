@@ -171,6 +171,11 @@ GET    /v1/runs
 GET    /v1/runs/{id}
 ```
 
+Replacing a schedule with the same type, expression, timezone, interval/run
+time, and enabled state preserves its current `next_run_at`. This makes
+idempotent reconciliation safe even when an occurrence is already due. A real
+timing or enabled-state change recalculates the next occurrence.
+
 The OpenAPI 3.0 contract is available at `/openapi.yaml` when the dashboard is
 enabled. API errors contain a stable code and request ID:
 
@@ -241,6 +246,10 @@ Images are published to `ghcr.io/gerinsp/cronium` for `linux/amd64` and
 
 For reproducible deployments, pin a release or digest instead of `latest`.
 Public images can be pulled without authentication.
+
+The dashboard sidebar displays the image's build tag and abbreviated Git
+commit. Source builds show `dev` and `unknown` unless `VERSION` and `COMMIT`
+Docker build arguments are supplied.
 
 ## Development
 

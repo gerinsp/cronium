@@ -29,6 +29,12 @@ func NewServerWithOptions(store Store, scheduler *Scheduler, logger *slog.Logger
 	if options.MaxRequestBodyBytes <= 0 {
 		options.MaxRequestBodyBytes = 1 << 20
 	}
+	if strings.TrimSpace(options.Version) == "" {
+		options.Version = "dev"
+	}
+	if strings.TrimSpace(options.Commit) == "" {
+		options.Commit = "unknown"
+	}
 	return &Server{store: store, scheduler: scheduler, logger: logger, options: options}
 }
 
@@ -191,7 +197,11 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 func (s *Server) dashboardConfig(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	config := map[string]string{"apiBaseURL": strings.TrimSuffix(s.options.PublicAPIBaseURL, "/")}
+	config := map[string]string{
+		"apiBaseURL": strings.TrimSuffix(s.options.PublicAPIBaseURL, "/"),
+		"version":    s.options.Version,
+		"commit":     s.options.Commit,
+	}
 	encoded, _ := json.Marshal(config)
 	_, _ = w.Write([]byte("window.CRONIUM_CONFIG=" + string(encoded) + ";\n"))
 }

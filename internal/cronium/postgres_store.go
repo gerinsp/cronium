@@ -153,14 +153,20 @@ func (s *PostgresStore) CreateSchedule(input ScheduleInput, now time.Time) (Sche
 }
 
 func (s *PostgresStore) UpdateSchedule(id string, input ScheduleInput, now time.Time) (Schedule, error) {
-	existing, err := s.GetSchedule(id)
+	tx, err := s.db.BeginTx(context.Background(), &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return Schedule{}, err
+	}
+	defer rollbackQuietly(tx)
+
+	existing, err := scanSchedule(tx.QueryRow(selectScheduleSQL()+" WHERE id = $1 FOR UPDATE", id))
 	if err != nil {
 		return Schedule{}, err
 	}
 	if err := existing.Apply(input, now); err != nil {
 		return Schedule{}, err
 	}
-	result, err := s.db.Exec(`
+	result, err := tx.Exec(`
 UPDATE schedules SET
     namespace = $2,
     external_id = $3,
@@ -212,6 +218,9 @@ WHERE id = $1`,
 	affected, err := result.RowsAffected()
 	if err == nil && affected == 0 {
 		return Schedule{}, ErrNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return Schedule{}, err
 	}
 	return existing, nil
 }

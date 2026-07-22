@@ -69,6 +69,30 @@ func TestServerDashboardBasicAuth(t *testing.T) {
 	if !strings.Contains(response.Body.String(), "<title>Cronium</title>") {
 		t.Fatal("dashboard response did not contain the application shell")
 	}
+	if !strings.Contains(response.Body.String(), `id="build-version"`) {
+		t.Fatal("dashboard response did not contain build information")
+	}
+}
+
+func TestDashboardConfigIncludesBuildInformation(t *testing.T) {
+	handler := newTestServer(t, ServerOptions{
+		DashboardEnabled:    true,
+		MaxRequestBodyBytes: 1024,
+		Version:             "v0.1.1",
+		Commit:              "0123456789abcdef",
+	})
+
+	response := performRequest(handler, http.MethodGet, "/config.js", "", nil)
+	if response.Code != http.StatusOK {
+		t.Fatalf("config status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
+	}
+	body := response.Body.String()
+	if !strings.Contains(body, `"version":"v0.1.1"`) {
+		t.Fatalf("config is missing version: %s", body)
+	}
+	if !strings.Contains(body, `"commit":"0123456789abcdef"`) {
+		t.Fatalf("config is missing commit: %s", body)
+	}
 }
 
 func TestServerCORSAllowlist(t *testing.T) {
@@ -196,6 +220,80 @@ func TestFileStoreReclaimsStaleDispatch(t *testing.T) {
 	}
 	if staleClaim[0].ID != run.ID || staleClaim[0].AttemptCount != 1 {
 		t.Fatalf("stale run = %#v, want run %s with attempt count 1", staleClaim[0], run.ID)
+	}
+}
+
+func TestUnchangedScheduleUpdatePreservesDueRun(t *testing.T) {
+	store, err := OpenFileStore(t.TempDir() + "/store.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	createdAt := time.Date(2026, 7, 22, 13, 50, 0, 0, time.FixedZone("WIB", 7*60*60))
+	dueAt := time.Date(2026, 7, 22, 13, 55, 0, 0, createdAt.Location())
+	input := ScheduleInput{
+		Namespace:  "data-platform",
+		ExternalID: "job-definition-14",
+		Name:       "fetch_ga4_data",
+		Schedule: ScheduleSpec{
+			Type:       ScheduleTypeCron,
+			Expression: "55 13 * * *",
+			Timezone:   "Asia/Jakarta",
+		},
+		Callback: CallbackSpec{URL: "https://app.example.com/callback", Method: http.MethodPost},
+	}
+	schedule, err := store.CreateSchedule(input, createdAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if schedule.NextRunAt == nil || !schedule.NextRunAt.Equal(dueAt) {
+		t.Fatalf("initial next run = %v, want %v", schedule.NextRunAt, dueAt)
+	}
+
+	updated, err := store.UpdateSchedule(schedule.ID, input, dueAt.Add(400*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.NextRunAt == nil || !updated.NextRunAt.Equal(dueAt) {
+		t.Fatalf("next run after unchanged update = %v, want preserved due time %v", updated.NextRunAt, dueAt)
+	}
+
+	runs, err := store.ClaimDueRuns(dueAt.Add(time.Second), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 1 || !runs[0].ScheduledAt.Equal(dueAt) {
+		t.Fatalf("claimed runs = %#v, want one run scheduled at %v", runs, dueAt)
+	}
+}
+
+func TestScheduleTimingChangeRecomputesNextRun(t *testing.T) {
+	store, err := OpenFileStore(t.TempDir() + "/store.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	createdAt := time.Date(2026, 7, 22, 13, 50, 0, 0, time.FixedZone("WIB", 7*60*60))
+	input := ScheduleInput{
+		ExternalID: "changing-schedule",
+		Schedule: ScheduleSpec{
+			Type:       ScheduleTypeCron,
+			Expression: "55 13 * * *",
+			Timezone:   "Asia/Jakarta",
+		},
+		Callback: CallbackSpec{URL: "https://app.example.com/callback", Method: http.MethodPost},
+	}
+	schedule, err := store.CreateSchedule(input, createdAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	input.Schedule.Expression = "0 14 * * *"
+	updated, err := store.UpdateSchedule(schedule.ID, input, createdAt.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2026, 7, 22, 14, 0, 0, 0, createdAt.Location())
+	if updated.NextRunAt == nil || !updated.NextRunAt.Equal(want) {
+		t.Fatalf("next run after timing change = %v, want %v", updated.NextRunAt, want)
 	}
 }
 

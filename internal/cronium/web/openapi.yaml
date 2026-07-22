@@ -103,6 +103,11 @@ paths:
           $ref: "#/components/responses/Error"
     put:
       summary: Replace a schedule
+      description: >-
+        Replacing a schedule without changing its timing fields or enabled
+        state preserves the existing next_run_at, including an occurrence that
+        is already due. Changing timing or enabled state recalculates
+        next_run_at.
       requestBody:
         required: true
         content:

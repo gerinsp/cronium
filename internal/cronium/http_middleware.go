@@ -22,12 +22,16 @@ type ServerOptions struct {
 	PublicAPIBaseURL    string
 	DashboardEnabled    bool
 	MaxRequestBodyBytes int64
+	Version             string
+	Commit              string
 }
 
 func DefaultServerOptions() ServerOptions {
 	return ServerOptions{
 		DashboardEnabled:    true,
 		MaxRequestBodyBytes: 1 << 20,
+		Version:             "dev",
+		Commit:              "unknown",
 	}
 }
 

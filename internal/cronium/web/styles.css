@@ -87,6 +87,39 @@ textarea {
   padding-bottom: 20px;
 }
 
+.build-info {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 9px;
+  color: rgba(247, 244, 255, 0.48);
+  font-size: 10px;
+}
+
+.build-info div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.build-info span {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 750;
+}
+
+.build-info strong,
+.build-info code {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(247, 244, 255, 0.78);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .nav-item {
   min-height: 27px;
   display: flex;
@@ -1046,6 +1079,10 @@ dialog textarea {
   .nav-item {
     justify-content: center;
     font-size: 0;
+  }
+
+  .build-info {
+    display: none;
   }
 
   .shell {

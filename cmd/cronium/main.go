@@ -18,6 +18,11 @@ import (
 	"github.com/gerinsp/cronium/internal/cronium"
 )
 
+var (
+	version = "dev"
+	commit  = "unknown"
+)
+
 func main() {
 	var (
 		addr            = flag.String("addr", envString("CRONIUM_ADDR", ":8090"), "HTTP listen address")
@@ -44,6 +49,8 @@ func main() {
 	serverOptions.PublicAPIBaseURL = envString("CRONIUM_PUBLIC_API_BASE_URL", "")
 	serverOptions.DashboardEnabled = envBool("CRONIUM_DASHBOARD_ENABLED", true)
 	serverOptions.MaxRequestBodyBytes = envInt64("CRONIUM_MAX_REQUEST_BODY_BYTES", 1<<20)
+	serverOptions.Version = strings.TrimSpace(version)
+	serverOptions.Commit = strings.TrimSpace(commit)
 	callbackSigningSecret := os.Getenv("CRONIUM_CALLBACK_SIGNING_SECRET")
 	if err := validateProductionConfig(environment, serverOptions, callbackSigningSecret); err != nil {
 		logger.Error("invalid production configuration", "error", err)

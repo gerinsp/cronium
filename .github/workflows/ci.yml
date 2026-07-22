@@ -37,5 +37,8 @@ jobs:
           context: .
           push: false
           tags: cronium:ci
+          build-args: |
+            VERSION=ci
+            COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

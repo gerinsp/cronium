@@ -11,6 +11,13 @@ const state = {
 
 const runtimeConfig = window.CRONIUM_CONFIG || {};
 const apiBaseURL = String(runtimeConfig.apiBaseURL || "").replace(/\/+$/, "");
+const buildVersion = String(runtimeConfig.version || "dev");
+const buildCommit = String(runtimeConfig.commit || "unknown");
+
+document.getElementById("build-version").textContent = buildVersion;
+document.getElementById("build-version").title = buildVersion;
+document.getElementById("build-commit").textContent = buildCommit === "unknown" ? buildCommit : buildCommit.slice(0, 12);
+document.getElementById("build-commit").title = buildCommit;
 
 const els = {
   selectedTitle: document.getElementById("selected-title"),
